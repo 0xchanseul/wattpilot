@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 const PRIVACY_CONTACT_EMAIL = 'kimseongeun526@gmail.com'
-const LAST_UPDATED = '16 October 2026'
+const LAST_UPDATED = '19 October 2026'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -76,7 +76,7 @@ export function PrivacyPage() {
             </li>
             <li>
               <strong>Technical data:</strong> our web server logs the IP address, time and address
-              of each request. They are kept only for a limited period and used for operating and
+              of each request. They are kept for about 14 days and used only for operating and
               securing the service.
             </li>
             <li>
