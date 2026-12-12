@@ -122,7 +122,7 @@ is Production, but the free-grant expiry still needs a plan (upgrade to a paid t
 | `backend/src/main/resources/application-prod.yml` | `prod` profile: managed DB with TLS, Swagger disabled, only `/actuator/health` exposed |
 | `backend/src/main/resources/application-cloud.yml` | `cloud` profile: currently unused, kept for a possible future throwaway environment |
 | `deploy/azure/docker-compose.yml` | Source of truth for what runs on the VM (backend container, bound to `127.0.0.1:8080`). Lives at `/app/wattpilot/docker-compose.yml` on the VM and is overwritten from the repository on every deploy (see "CI/CD"), so never edit the VM's copy by hand |
-| `deploy/azure/.env.example` | Template for the real runtime env file, which lives at `/app/wattpilot/wattpilot.env` on the VM (next to the compose file, but named `wattpilot.env` rather than `.env`, so compose does not auto-load it and every command passes `--env-file wattpilot.env`) and is never committed. The template uses the `POSTGRES_*` variables read by `application-prod.yml`; the production VM's file instead sets `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, which take precedence over the `POSTGRES_*` values (the database user there is the application user, not the server administrator) |
+| `deploy/azure/.env.example` | Template for the real runtime env file, which lives at `/app/wattpilot/.env` on the VM (next to the compose file; compose also auto-loads a `.env` in its directory, and the commands in this document still pass `--env-file .env` explicitly) and is never committed. The template uses the `POSTGRES_*` variables read by `application-prod.yml`; the production VM's file instead sets `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, which take precedence over the `POSTGRES_*` values (the database user there is the application user, not the server administrator) |
 | `deploy/azure/nginx/wattpilot.conf` | nginx site config: TLS termination, static frontend (served from `/app/wattpilot/frontend/dist`), `/api/` reverse proxy |
 
 ## Procedure
@@ -248,8 +248,8 @@ Whichever path you use, `deploy/azure/nginx/wattpilot.conf`'s `root` line must m
    ```bash
    cd /app/wattpilot
    sudo nano docker-compose.yml   # confirm SPRING_PROFILES_ACTIVE: prod and the 127.0.0.1:8080 port binding
-   nano wattpilot.env   # confirm CORS_ALLOWED_ORIGINS=https://wattpilot.dev,https://www.wattpilot.dev
-   docker compose --env-file wattpilot.env pull && docker compose --env-file wattpilot.env up -d   # `up -d`, not just `restart` — env/config changes need a recreate
+   nano .env   # confirm CORS_ALLOWED_ORIGINS=https://wattpilot.dev,https://www.wattpilot.dev
+   docker compose --env-file .env pull && docker compose --env-file .env up -d   # `up -d`, not just `restart` — env/config changes need a recreate
    docker exec wattpilot-backend env | grep -E "SPRING_PROFILES_ACTIVE|CORS"   # confirm both took effect
    ```
 
@@ -367,7 +367,7 @@ Usage on the VM:
 /app/wattpilot/backfill-prices.sh 14            # last 14 days
 ```
 
-The wrapper reads the `SPRING_DATASOURCE_*` values from `/app/wattpilot/wattpilot.env`, so no credentials are
+The wrapper reads the `SPRING_DATASOURCE_*` values from `/app/wattpilot/.env`, so no credentials are
 passed on the command line. Re-copy both files after changing either of them in the repository.
 
 ## Cost guardrails and teardown
@@ -545,8 +545,8 @@ and private DNS zone, and it can only be reached from the VM.
    point the backend at the restored server and recreate the container:
 
    ```bash
-   cd /app/wattpilot && nano wattpilot.env   # change the datasource host to the restored server
-   docker compose --env-file wattpilot.env up -d   # `up -d` is required; a plain restart does not reload env
+   cd /app/wattpilot && nano .env   # change the datasource host to the restored server
+   docker compose --env-file .env up -d   # `up -d` is required; a plain restart does not reload env
    curl https://www.wattpilot.dev/actuator/health
    ```
 
@@ -625,8 +625,8 @@ checks as CI against the exact commit being deployed, then deploys over SSH.
 SSH to the VM, run deploy/azure/deploy.sh <sha> <compose-file>:
   - install the uploaded docker-compose.yml (validated first; the
     previous copy is restored on rollback)
-  - update BACKEND_IMAGE in /app/wattpilot/wattpilot.env
-  - docker compose --env-file wattpilot.env pull && up -d
+  - update BACKEND_IMAGE in /app/wattpilot/.env
+  - docker compose --env-file .env pull && up -d
   - poll /actuator/health; on failure, revert BACKEND_IMAGE to the
     previous tag, restart, and fail the workflow run
       ↓
@@ -716,7 +716,7 @@ POSTGRES_PORT
 - PostgreSQL container: `docker compose --env-file .env -f docker/postgres/docker-compose.yml up -d`
 - Backend: `application-local.yml` imports the file via `spring.config.import: optional:file:../../.env[.properties]` and maps the `POSTGRES_*` values onto the datasource. The import is optional, so plain environment variables also work.
 
-Production secrets live in `/app/wattpilot/wattpilot.env` on the VM (never committed) — see
+Production secrets live in `/app/wattpilot/.env` on the VM (never committed) — see
 "Production Architecture (Azure)" → "Files" above.
 
 ## Smartcar vehicle telemetry (V1.5, optional)
@@ -737,7 +737,7 @@ integration.
    - Local: `http://localhost:5173/vehicle-connections/callback`
    - Production: `https://www.wattpilot.dev/vehicle-connections/callback`
 4. Set these variables (local: root `.env`, see `.env.example`; production: append to
-   `/app/wattpilot/wattpilot.env` on the VM, then `docker compose --env-file wattpilot.env up -d` to pick them up — see
+   `/app/wattpilot/.env` on the VM, then `docker compose --env-file .env up -d` to pick them up — see
    `deploy/azure/.env.example`):
    ```
    SMARTCAR_ENABLED=true
@@ -942,7 +942,7 @@ UPDATE evs SET locked = TRUE WHERE id = <original-ev-id>;
 
 ### Enabling it
 
-Append to `/app/wattpilot/wattpilot.env` on the VM, then `docker compose --env-file wattpilot.env up -d` (see
+Append to `/app/wattpilot/.env` on the VM, then `docker compose --env-file .env up -d` (see
 `deploy/azure/.env.example`):
 
 ```
@@ -990,7 +990,7 @@ for the operator only and is not linked from anywhere in the app.
 
 ## The admin password
 
-There are no admin accounts. One password, stored as a bcrypt hash in `wattpilot.env`, opens the page
+There are no admin accounts. One password, stored as a bcrypt hash in `.env`, opens the page
 and the `/api/v1/admin/**` endpoints. Without `ADMIN_PASSWORD_HASH` the area is closed to everyone.
 
 ```bash
@@ -998,7 +998,7 @@ and the `/api/v1/admin/**` endpoints. Without `ADMIN_PASSWORD_HASH` the area is 
 docker run --rm -i httpd:2.4-alpine sh -c 'htpasswd -niBC 12 "" | tr -d ":\n"'
 ```
 
-Put the printed value (it starts with `$2y$12$`) into `wattpilot.env` as `ADMIN_PASSWORD_HASH`. It
+Put the printed value (it starts with `$2y$12$`) into `.env` as `ADMIN_PASSWORD_HASH`. It
 contains `$` characters, so keep it in single quotes if the file is ever read by a shell. Use a random
 password of 20 or more characters. Changing the hash ends every open admin login at once, because the
 login token carries a fingerprint of the hash. Restart the backend after changing it.
@@ -1185,7 +1185,7 @@ V1 uses a lightweight monitoring setup.
   - It is configured in `application-prod.yml` only and is off unless `GRAFANA_OTLP_ENABLED=true` is
     set. `GRAFANA_OTLP_ENDPOINT` (the stack's OTLP gateway URL, without the `/v1/metrics` suffix) and
     `GRAFANA_OTLP_AUTHORIZATION` (`Basic base64(<instance id>:<token>)`) belong in the VM's
-    `wattpilot.env`, never in the repository. The token comes from a Grafana Cloud access policy
+    `.env`, never in the repository. The token comes from a Grafana Cloud access policy
     limited to the `metrics:write` scope.
   - Only aggregated metrics leave the VM; no user identifiers are used as metric tags.
   - It complements the checks above and does not replace them: UptimeRobot stays the external

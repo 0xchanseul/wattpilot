@@ -13,7 +13,7 @@ set -euo pipefail
 # Needs python3, psql (postgresql-client) and seed_electricity_prices.py next to this
 # script. Database credentials are read from the same env file the backend uses.
 
-ENV_FILE="/app/wattpilot/wattpilot.env"
+ENV_FILE="/app/wattpilot/.env"
 SEED_SCRIPT="$(dirname "$(readlink -f "$0")")/seed_electricity_prices.py"
 
 DAYS="${1:-7}"
