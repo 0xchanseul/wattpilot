@@ -1177,6 +1177,19 @@ V1 uses a lightweight monitoring setup.
 
   Verified: the alert e-mail is delivered (UptimeRobot's built-in notification test). Not
   exercised: an actual outage being detected by the monitors.
+- **Metrics (Grafana Cloud, Free plan).** The backend pushes its Micrometer metrics (JVM, HTTP
+  server, database pool) over OTLP/HTTP every 60 s to Grafana Cloud, where the dashboards and
+  metric alerts live. Nothing runs on the VM besides the application: no agent and no Prometheus.
+  - The export is push-based, so no new Actuator endpoint is exposed; `/actuator/health` and
+    `/actuator/pricefreshness` stay the only reachable endpoints.
+  - It is configured in `application-prod.yml` only and is off unless `GRAFANA_OTLP_ENABLED=true` is
+    set. `GRAFANA_OTLP_ENDPOINT` (the stack's OTLP gateway URL, without the `/v1/metrics` suffix) and
+    `GRAFANA_OTLP_AUTHORIZATION` (`Basic base64(<instance id>:<token>)`) belong in the VM's
+    `wattpilot.env`, never in the repository. The token comes from a Grafana Cloud access policy
+    limited to the `metrics:write` scope.
+  - Only aggregated metrics leave the VM; no user identifiers are used as metric tags.
+  - It complements the checks above and does not replace them: UptimeRobot stays the external
+    availability probe, and the disk space alert stays on `/actuator/health`.
 - **Docker container logs** (`docker compose logs`) and nginx access/error logs on the VM
 
 ```
@@ -1185,7 +1198,7 @@ Spring Boot Container
    docker compose logs
 ```
 
-Prometheus, Grafana, and a managed log aggregator are not required for V1.
+A managed log aggregator is not used yet.
 
 # Cost Strategy
 
