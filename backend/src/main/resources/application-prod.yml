@@ -25,6 +25,26 @@ springdoc:
   swagger-ui:
     enabled: false
 
+management:
+  otlp:
+    metrics:
+      export:
+        # Push-based, so no new actuator endpoint is exposed. Off unless GRAFANA_OTLP_ENABLED=true
+        # is set together with the endpoint and credentials, so a prod-profile run without them
+        # (tests, a misconfigured host) never tries to send anything. Other profiles do not
+        # configure this export at all.
+        enabled: ${GRAFANA_OTLP_ENABLED:false}
+        url: ${GRAFANA_OTLP_ENDPOINT:}/v1/metrics
+        # Grafana Cloud expects "Basic base64(instanceId:token)"; the value is built outside the
+        # repository and injected through the environment.
+        headers:
+          Authorization: ${GRAFANA_OTLP_AUTHORIZATION:}
+        step: 60s
+  opentelemetry:
+    resource-attributes:
+      service.name: wattpilot
+      deployment.environment: production
+
 wattpilot:
   security:
     cors:
