@@ -17,6 +17,10 @@ type Step =
   | { kind: 'error'; message: string }
   | { kind: 'choose'; evId: number; smartcarUserId: string; state: string; vehicles: VehicleCandidate[] }
 
+const NO_VEHICLES_MESSAGE =
+  'No vehicles were found in this Smartcar account. Sign in with the account of a vehicle you own. ' +
+  'To see vehicle telemetry without one, log out and use "Try the demo" on the login page.'
+
 /**
  * Where Smartcar Connect redirects the browser back to (see docs/deployment.md for the registered
  * redirect URI). Reached by a full page reload from an external domain, not a client-side
@@ -56,7 +60,7 @@ export function VehicleConnectionCallbackPage() {
         const result = await getVehicleConnectCandidates({ state, smartcarUserId })
         if (cancelled) return
         if (result.vehicles.length === 0) {
-          setStep({ kind: 'error', message: 'No vehicles were found in this Smartcar account.' })
+          setStep({ kind: 'error', message: NO_VEHICLES_MESSAGE })
         } else if (result.vehicles.length === 1) {
           await link(result.evId, smartcarUserId, state, result.vehicles[0].smartcarVehicleId)
         } else {
