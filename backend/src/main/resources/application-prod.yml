@@ -40,6 +40,12 @@ management:
         headers:
           Authorization: ${GRAFANA_OTLP_AUTHORIZATION:}
         step: 60s
+  metrics:
+    tags:
+      # The community JVM (Micrometer) dashboard filters every panel on these two labels, which
+      # OTLP export does not provide on its own. The single VM makes a fixed instance value safe.
+      application: wattpilot
+      instance: wattpilot-prod
   opentelemetry:
     resource-attributes:
       service.name: wattpilot
