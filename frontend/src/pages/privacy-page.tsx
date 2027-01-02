@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-const PRIVACY_CONTACT_EMAIL = 'kimseongeun526@gmail.com'
-const LAST_UPDATED = '19 October 2026'
+const PRIVACY_CONTACT_EMAIL = 'chanseulkim413@gmail.com'
+const LAST_UPDATED = '2 January 2027'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
